@@ -1,6 +1,6 @@
 {
   "private": true,
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "build": "pnpm build:chrome && pnpm build:firefox",
     "build:chrome": "pnpm --filter @tailchrome/extension build:chrome",
