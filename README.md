@@ -1,5 +1,21 @@
 # Tailchrome
 
+## Incognito-only Chrome build
+
+Run `pnpm install --frozen-lockfile` and `pnpm build:incognito` on Linux or macOS.
+Install the native helper as described below. Remove the regular Tailchrome
+extension first because both builds use the same extension ID. At
+`chrome://extensions`, enable Developer mode, choose **Load unpacked**, and
+select `packages/extension/.output/chrome-mv3`. In **Details**, turn on
+**Allow in Incognito**. Open Tailchrome in an Incognito window to connect.
+Check that routing is active before browsing. Select an exit node if you want
+to route public internet traffic as well as tailnet destinations.
+
+Regular windows keep their existing proxy and WebRTC settings. Closing the
+last Incognito window ends the private proxy session. The native helper and
+saved account settings can persist. This mode does not erase them.
+Running `pnpm build:chrome` replaces the output with the standard build.
+
 Access your Tailscale network from the browser. You do not need the system VPN.
 
 <p align="center">

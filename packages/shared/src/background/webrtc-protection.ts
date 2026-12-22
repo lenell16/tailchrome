@@ -22,6 +22,10 @@ const LEAK =
  * setting back as soon as no exit node is selected.
  */
 export class WebRTCProtection {
+  private get privateProfile(): boolean {
+    return this.browserKind === "chrome" && chrome.extension?.inIncognitoContext === true;
+  }
+
   private wanted: boolean | null = null;
   private chain: Promise<void> = Promise.resolve();
   private readonly policy: string;
@@ -67,7 +71,7 @@ export class WebRTCProtection {
   // A higher-priority extension can weaken the policy for private windows
   // only, so those are read as well when the extension can see them.
   private async read(setting: Setting): Promise<WebRTCHealth> {
-    const scopes = (await readPrivateWindowAccess()) === true ? [false, true] : [false];
+    const scopes = this.privateProfile ? [true] : (await readPrivateWindowAccess()) === true ? [false, true] : [false];
     for (const incognito of scopes) {
       const { value, levelOfControl } = await setting.get({ incognito });
       if (value === this.policy) continue;
@@ -118,11 +122,12 @@ export class WebRTCProtection {
       ? chrome.privacy?.network?.webRTCIPHandlingPolicy
       : undefined;
 
+    const options = this.privateProfile ? { scope: "incognito_session_only" as const } : {};
     if (!wanted) {
       // Clear rather than write a remembered value, so the user's own choice
       // or another extension's setting takes effect again.
       try {
-        await setting?.clear({});
+        await setting?.clear(options);
       } catch (err) {
         console.warn("[Background] Could not clear the WebRTC policy:", err);
       }
@@ -141,7 +146,7 @@ export class WebRTCProtection {
       // The API only exists once the optional permission is granted.
       this.watch(setting);
       // Chrome's types do not list Firefox's proxy_only value.
-      await setting.set({ value: this.policy as "disable_non_proxied_udp" });
+      await setting.set({ ...options, value: this.policy as "disable_non_proxied_udp" });
       return await this.read(setting);
     } catch (err) {
       console.warn("[Background] Could not set the WebRTC policy:", err);

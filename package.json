@@ -3,6 +3,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "pnpm build:chrome && pnpm build:firefox",
+    "build:incognito": "TAILCHROME_INCOGNITO_ONLY=1 pnpm build:chrome",
     "build:chrome": "pnpm --filter @tailchrome/extension build:chrome",
     "build:firefox": "pnpm --filter @tailchrome/extension build:firefox",
     "zip": "pnpm zip:chrome && pnpm zip:firefox",

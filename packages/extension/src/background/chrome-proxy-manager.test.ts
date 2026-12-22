@@ -47,6 +47,25 @@ describe("ChromeProxyManager", () => {
     vi.restoreAllMocks();
   });
 
+  it("limits split-worker proxy reads, writes and cleanup to Incognito", async () => {
+    const original = chrome.extension;
+    Object.assign(chrome, { extension: { inIncognitoContext: true } });
+    onTestFinished(() => { Object.assign(chrome, { extension: original }); });
+    const get = vi.spyOn(chrome.proxy.settings, "get").mockClear();
+    const set = vi.spyOn(chrome.proxy.settings, "set").mockClear();
+    const clear = vi.spyOn(chrome.proxy.settings, "clear").mockClear();
+    const manager = new ChromeProxyManager();
+    manager.apply(baseState());
+    expect(set).toHaveBeenCalled();
+    manager.clear();
+    expect(clear).toHaveBeenCalled();
+    expect(get).toHaveBeenCalled();
+    for (const [query] of get.mock.calls) expect(query.incognito).toBe(true);
+    for (const [write] of [...set.mock.calls, ...clear.mock.calls]) {
+      expect(write.scope).toBe("incognito_session_only");
+    }
+  });
+
   describe("apply", () => {
     it("preserves an inherited wake through startup, helper loss and reauthentication", async () => {
       const wake = vi.fn();

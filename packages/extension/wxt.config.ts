@@ -114,6 +114,11 @@ export default defineConfig({
     };
 
     if (browser === "chrome") {
+      if (process.env.TAILCHROME_INCOGNITO_ONLY === "1") {
+        manifest.incognito = "split";
+        manifest.name = "Tailchrome (Incognito only)";
+        manifest.action!.default_popup = "popup.html";
+      }
       manifest.side_panel = { default_path: "popup.html" };
       manifest.key =
         "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5/m925fPufiafHbegmZwPoowhf4XOlaEKseW/9Q3u47OQ6ALk/hSYqVOjvv2SZSVIVbVJs5CrfmjWqf65Y6Nf3EkkDYHiimLXifO1XekQMQWsp1KZNHR8ymKDyOE/BFFpl2QgQgfwvNLUYZv6z9+lS95UBZk4rkpm3qS3yFuMaShdURljE/DyrmelRQDCy8YJsoj2yyf4qkap3DCw5k2z5nRGxmw71E4JwavlKySIH5C+wCMo/EoHkjrS/uupbpTxvfTIuXYmmPhx3yyCwBazNrkNjNe5NQk1cLvUkrGvnzo8PO2Zx3Qh9qRZUtdMZ7p1xDzUZi37uePw6QT1xjKwQIDAQAB";

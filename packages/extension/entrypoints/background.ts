@@ -9,6 +9,10 @@ export default defineBackground({
       return;
     }
 
+    // Split mode launches a separate worker for each profile. Keep the
+    // regular worker idle, including when Incognito access is disabled.
+    if (chrome.runtime.getManifest().incognito === "split" &&
+        !chrome.extension.inIncognitoContext) return;
     startChromeBackground();
   },
 });

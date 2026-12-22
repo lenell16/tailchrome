@@ -65,6 +65,7 @@ export class ChromeProxyManager {
   private authPending: chrome.proxy.ProxyConfig | null = null;
   // Private windows run a separate PAC instance this worker cannot arm. They
   // get the same routes through a setting Chrome never persists.
+  private readonly privateProfile = chrome.extension?.inIncognitoContext === true;
   private incognito: chrome.proxy.ProxyConfig | null = null;
   private incognitoKey = INCOGNITO_UNKNOWN;
   private incognitoOpen = false;
@@ -90,7 +91,7 @@ export class ChromeProxyManager {
     chrome.proxy.settings.onChange.addListener((details) => {
       // Chrome includes this field on private events, even when the private
       // profile changes back to inheriting the regular setting.
-      if (details.incognitoSpecific !== undefined) {
+      if (!this.privateProfile && details.incognitoSpecific !== undefined) {
         this.checkIncognito();
         return;
       }
@@ -151,6 +152,7 @@ export class ChromeProxyManager {
           : "Browser routing failed. Traffic may use your normal connection.",
       });
     });
+    if (this.privateProfile) return;
     let windowRevision = 0;
     const updatePrivateWindows = (open: boolean): void => {
       this.incognitoOpen = open;
@@ -322,6 +324,8 @@ export class ChromeProxyManager {
       }, REARM_INTERVAL_MS);
       this.rearmTimer = timer;
     }
+    // The split worker already owns the private PAC, including its auth probe.
+    if (this.privateProfile) return;
     const value = routed && this.incognitoOpen ? this.incognito : null;
     const key = value ? JSON.stringify(value) : "";
     if (!this.desired || !this.incognitoOpen) this.setIncognitoIssue(null);
@@ -391,7 +395,7 @@ export class ChromeProxyManager {
       this.inFlight = false;
       if (key !== this.desiredKey) this.flush();
     };
-    chrome.proxy.settings.get({ incognito: false }, (current) => {
+    chrome.proxy.settings.get({ incognito: this.privateProfile }, (current) => {
       if (superseded()) {
         this.inFlight = false;
         this.flush();
@@ -416,8 +420,9 @@ export class ChromeProxyManager {
         this.appliedKey = "";
         this.installed = config;
         const callback = () => done(config, afterRollback);
-        if (config) chrome.proxy.settings.set({ value: config, scope: "regular" }, callback);
-        else chrome.proxy.settings.clear({ scope: "regular" }, callback);
+        const scope = this.privateProfile ? "incognito_session_only" : "regular";
+        if (config) chrome.proxy.settings.set({ value: config, scope }, callback);
+        else chrome.proxy.settings.clear({ scope }, callback);
       };
       const done = (config: chrome.proxy.ProxyConfig | null, afterRollback?: () => void): void => {
         if (chrome.runtime.lastError) {
@@ -426,7 +431,7 @@ export class ChromeProxyManager {
         }
         const verify = (): void => {
           const epoch = this.changeEpoch;
-          chrome.proxy.settings.get({ incognito: false }, (effective) => {
+          chrome.proxy.settings.get({ incognito: this.privateProfile }, (effective) => {
             if (
               superseded() ||
               (!warming && this.desiredHealth.status === "active" && !this.auth.isReadyFor(port))
